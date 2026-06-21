@@ -6,6 +6,20 @@ readonly API_BASE_URL="https://api.altstore.io"
 readonly AREST_VERSION="0.3.0"
 readonly UPDATE_CONFIG_FILE="$HOME/.config/arest/update-url"
 
+if [[ -t 1 ]]; then
+  readonly UI_RESET=$(tput sgr0)
+  readonly UI_BOLD=$(tput bold)
+  readonly UI_ACCENT=$(tput setaf 6)
+  readonly UI_MUTED=$(tput setaf 7)
+  readonly UI_SUCCESS=$(tput setaf 2)
+else
+  readonly UI_RESET=""
+  readonly UI_BOLD=""
+  readonly UI_ACCENT=""
+  readonly UI_MUTED=""
+  readonly UI_SUCCESS=""
+fi
+
 error() {
   printf 'arest: %s\n' "$*" >&2
   exit 1
@@ -77,11 +91,15 @@ get_adp() {
   printf '%s\n' "$response"
   download_url=$(printf '%s' "$response" | sed -nE 's/.*"downloadURL"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p')
 
-  [[ -n $download_url ]] || return
+  if [[ -n $download_url ]]; then
+    printf 'Download URL: %s\n' "$download_url"
+    read -r -p 'Open this URL in your default browser? [y/N] ' answer || return 0
+    if [[ $answer == [Yy] ]]; then
+      open "$download_url"
+    fi
+  fi
 
-  printf 'Download URL: %s\n' "$download_url"
-  read -r -p 'Open this URL in your default browser? [y/N] ' answer || return
-  [[ $answer == [Yy] ]] && open "$download_url"
+  printf '\nADP status checked successfully.\n'
 }
 
 process_adp() {
@@ -162,31 +180,40 @@ Commands:
 EOF
 }
 
+render_menu() {
+  [[ -t 1 ]] && clear
+  printf '%s%s╭──────────────────────────────────────────╮%s\n' "$UI_ACCENT" "$UI_BOLD" "$UI_RESET"
+  printf '%s%s│                  A R E S T                 │%s\n' "$UI_ACCENT" "$UI_BOLD" "$UI_RESET"
+  printf '%s│             AltStore API helper             │%s\n' "$UI_MUTED" "$UI_RESET"
+  printf '%s╰──────────────────────────────────────────╯%s\n\n' "$UI_ACCENT" "$UI_RESET"
+  printf '%s[1]%s Register Developer ID\n' "$UI_ACCENT" "$UI_RESET"
+  printf '%s[2]%s Check or download ADP\n' "$UI_ACCENT" "$UI_RESET"
+  printf '%s[3]%s Process ADP\n' "$UI_ACCENT" "$UI_RESET"
+  printf '%s[4]%s Federate source\n' "$UI_ACCENT" "$UI_RESET"
+  printf '%s[5]%s Update arest\n' "$UI_ACCENT" "$UI_RESET"
+  printf '%s[6]%s Exit\n\n' "$UI_ACCENT" "$UI_RESET"
+}
+
+return_to_menu() {
+  printf '%s%s✓ Complete%s\n' "$UI_SUCCESS" "$UI_BOLD" "$UI_RESET"
+  read -r -p 'Press Return to return to the menu...'
+}
+
 interactive_menu() {
   local choice
 
   while true; do
-    cat <<'EOF'
-AltStore REST API helper
-1. Register Developer ID
-2. Check or download ADP
-3. Process ADP
-4. Federate source
-5. Update arest
-6. Exit
-EOF
-
+    render_menu
     choice=$(prompt "Choose an option")
     case $choice in
-      1) register "$(prompt "Apple Developer ID")" "$(prompt "Email address")" ;;
-      2) get_adp "$(prompt "Notarized ADP ID")" ;;
-      3) process_adp "$(prompt "Notarized ADP ID")" ;;
-      4) federate "$(prompt "Source URL")" ;;
-      5) update ;;
+      1) register "$(prompt "Apple Developer ID")" "$(prompt "Email address")"; return_to_menu ;;
+      2) get_adp "$(prompt "Notarized ADP ID")"; return_to_menu ;;
+      3) process_adp "$(prompt "Notarized ADP ID")"; return_to_menu ;;
+      4) federate "$(prompt "Source URL")"; return_to_menu ;;
+      5) update; return_to_menu ;;
       6|q|quit|exit) return ;;
       *) printf 'Choose a number from 1 to 6.\n' >&2 ;;
     esac
-    printf '\n'
   done
 }
 
