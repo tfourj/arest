@@ -1,20 +1,24 @@
 # arest
 
-`arest` is a macOS terminal helper for the [AltStore REST API](https://api.altstore.io). It guides you through registering a Developer ID, checking an Alternative Distribution Package (ADP), processing an ADP, and federating an AltStore source.
+`arest` is a dependency-free macOS Bash helper for the [AltStore REST API](https://api.altstore.io). It guides you through registering a Developer ID, checking an Alternative Distribution Package (ADP), processing an ADP, and federating an AltStore source.
 
 ## Requirements
 
-- macOS 13 or later
-- Swift 5.9 or later (included with current Xcode or Command Line Tools)
+- macOS with Bash, `curl`, and `open` (included with macOS)
 - A notarized ADP ID for the ADP actions
 
 ## Install
 
-Build a release executable for Apple Silicon macOS:
+Install to `~/.local/bin`:
 
 ```sh
-swift build -c release --arch arm64
-install -m 755 .build/arm64-apple-macosx/release/arest /usr/local/bin/arest
+./install.sh
+```
+
+If `~/.local/bin` is not already on your `PATH`, the installer prints the command required to add it. To install to a different directory, pass it as the first argument:
+
+```sh
+./install.sh /usr/local/bin
 ```
 
 ## Use

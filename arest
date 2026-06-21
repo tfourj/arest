@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+readonly API_BASE_URL="https://api.altstore.io"
+
+error() {
+  printf 'arest: %s\n' "$*" >&2
+  exit 1
+}
+
+json_escape() {
+  local value=$1
+  value=${value//\\/\\\\}
+  value=${value//\"/\\\"}
+  value=${value//$'\n'/\\n}
+  value=${value//$'\r'/\\r}
+  value=${value//$'\t'/\\t}
+  printf '%s' "$value"
+}
+
+prompt() {
+  local label=$1 value
+  read -r -p "$label: " value || exit 0
+  [[ -n $value ]] || error "$label is required."
+  printf '%s' "$value"
+}
+
+api_request() {
+  local method=$1 path=$2 payload=${3-} response status
+  response=$(mktemp) || error "Could not create a temporary file."
+
+  if [[ -n $payload ]]; then
+    status=$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
+      --request "$method" \
+      --header 'Accept: application/json' \
+      --header 'Content-Type: application/json' \
+      --data "$payload" \
+      "$API_BASE_URL$path") || {
+        rm -f "$response"
+        error "Network request failed."
+      }
+  else
+    status=$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
+      --request "$method" \
+      --header 'Accept: application/json' \
+      "$API_BASE_URL$path") || {
+        rm -f "$response"
+        error "Network request failed."
+      }
+  fi
+
+  if [[ ! $status =~ ^2 ]]; then
+    printf 'arest: API request failed with status %s' "$status" >&2
+    [[ -s $response ]] && printf ': %s' "$(<"$response")" >&2
+    printf '\n' >&2
+    rm -f "$response"
+    exit 1
+  fi
+
+  cat "$response"
+  rm -f "$response"
+}
+
+register() {
+  local developer_id=$1 email=$2
+  [[ $email == *@* ]] || error "Enter a valid email address."
+  api_request POST /register "{\"developerID\":\"$(json_escape "$developer_id")\",\"email\":\"$(json_escape "$email")\"}"
+  printf '\n'
+}
+
+get_adp() {
+  local adp_id=$1 response download_url
+  response=$(api_request GET "/adps/$adp_id")
+  printf '%s\n' "$response"
+  download_url=$(printf '%s' "$response" | sed -nE 's/.*"downloadURL"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p')
+
+  [[ -n $download_url ]] || return
+
+  printf 'Download URL: %s\n' "$download_url"
+  read -r -p 'Open this URL in your default browser? [y/N] ' answer || return
+  [[ $answer == [Yy] ]] && open "$download_url"
+}
+
+process_adp() {
+  local adp_id=$1
+  api_request POST /adps "{\"adpID\":\"$(json_escape "$adp_id")\"}"
+  printf '\n'
+}
+
+federate() {
+  local source=$1
+  [[ $source =~ ^https?:// ]] || error "Source must be an HTTP or HTTPS URL."
+  api_request POST /federate "{\"source\":\"$(json_escape "$source")\"}"
+  printf '\n'
+}
+
+usage() {
+  cat <<'EOF'
+Usage: arest [command]
+
+Run without arguments for the interactive helper.
+
+Commands:
+  register <developer-id> <email>
+  get-adp <adp-id>
+  process-adp <adp-id>
+  federate <source-url>
+EOF
+}
+
+interactive_menu() {
+  cat <<'EOF'
+AltStore REST API helper
+1. Register Developer ID
+2. Check or download ADP
+3. Process ADP
+4. Federate source
+5. Exit
+EOF
+
+  local choice
+  choice=$(prompt "Choose an option")
+  case $choice in
+    1) register "$(prompt "Apple Developer ID")" "$(prompt "Email address")" ;;
+    2) get_adp "$(prompt "Notarized ADP ID")" ;;
+    3) process_adp "$(prompt "Notarized ADP ID")" ;;
+    4) federate "$(prompt "Source URL")" ;;
+    5|q|quit|exit) ;;
+    *) error "Choose a number from 1 to 5." ;;
+  esac
+}
+
+case $# in
+  0) interactive_menu ;;
+  1)
+    case $1 in
+      help|--help|-h) usage ;;
+      *) usage >&2; error "Invalid command." ;;
+    esac
+    ;;
+  2)
+    case $1 in
+      get-adp) get_adp "$2" ;;
+      process-adp) process_adp "$2" ;;
+      federate) federate "$2" ;;
+      *) usage >&2; error "Invalid command." ;;
+    esac
+    ;;
+  3)
+    [[ $1 == register ]] || { usage >&2; error "Invalid command."; }
+    register "$2" "$3"
+    ;;
+  *) usage >&2; error "Invalid command." ;;
+esac
