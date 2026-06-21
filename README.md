@@ -29,7 +29,7 @@ Launch the interactive helper:
 arest
 ```
 
-The menu prompts for the required values and prints the API response. When an ADP has finished processing, `arest` shows its `downloadURL` and can open it in your default browser.
+The menu prompts for the required values, prints the API response, and returns to the menu after each successful action. ADP processing and other successful requests show a confirmation message. When an ADP has finished processing, `arest` shows its `downloadURL` and can open it in your default browser.
 
 The same actions are available as commands for scripts:
 

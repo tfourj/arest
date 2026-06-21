@@ -68,7 +68,7 @@ register() {
   local developer_id=$1 email=$2
   [[ $email == *@* ]] || error "Enter a valid email address."
   api_request POST /register "{\"developerID\":\"$(json_escape "$developer_id")\",\"email\":\"$(json_escape "$email")\"}"
-  printf '\n'
+  printf '\nDeveloper ID registered successfully.\n'
 }
 
 get_adp() {
@@ -87,14 +87,14 @@ get_adp() {
 process_adp() {
   local adp_id=$1
   api_request POST /adps "{\"adpID\":\"$(json_escape "$adp_id")\"}"
-  printf '\n'
+  printf '\nADP processing request submitted successfully.\n'
 }
 
 federate() {
   local source=$1
   [[ $source =~ ^https?:// ]] || error "Source must be an HTTP or HTTPS URL."
   api_request POST /federate "{\"source\":\"$(json_escape "$source")\"}"
-  printf '\n'
+  printf '\nSource federated successfully.\n'
 }
 
 current_executable() {
@@ -163,7 +163,10 @@ EOF
 }
 
 interactive_menu() {
-  cat <<'EOF'
+  local choice
+
+  while true; do
+    cat <<'EOF'
 AltStore REST API helper
 1. Register Developer ID
 2. Check or download ADP
@@ -173,17 +176,18 @@ AltStore REST API helper
 6. Exit
 EOF
 
-  local choice
-  choice=$(prompt "Choose an option")
-  case $choice in
-    1) register "$(prompt "Apple Developer ID")" "$(prompt "Email address")" ;;
-    2) get_adp "$(prompt "Notarized ADP ID")" ;;
-    3) process_adp "$(prompt "Notarized ADP ID")" ;;
-    4) federate "$(prompt "Source URL")" ;;
-    5) update ;;
-    6|q|quit|exit) ;;
-    *) error "Choose a number from 1 to 6." ;;
-  esac
+    choice=$(prompt "Choose an option")
+    case $choice in
+      1) register "$(prompt "Apple Developer ID")" "$(prompt "Email address")" ;;
+      2) get_adp "$(prompt "Notarized ADP ID")" ;;
+      3) process_adp "$(prompt "Notarized ADP ID")" ;;
+      4) federate "$(prompt "Source URL")" ;;
+      5) update ;;
+      6|q|quit|exit) return ;;
+      *) printf 'Choose a number from 1 to 6.\n' >&2 ;;
+    esac
+    printf '\n'
+  done
 }
 
 case $# in
