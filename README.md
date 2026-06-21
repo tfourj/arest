@@ -40,4 +40,20 @@ arest process-adp "YOUR_ADP_ID"
 arest federate "https://example.com/source.json"
 ```
 
-Run `arest --help` to display the command reference.
+Run `arest --help` to display the command reference. Use `arest version` to show the installed version.
+
+## Updates
+
+`arest` can replace itself from an HTTPS URL that points directly to the published `arest` script. Configure and run the first update with:
+
+```sh
+arest update "https://raw.githubusercontent.com/OWNER/REPOSITORY/main/arest"
+```
+
+The update URL is saved in `~/.config/arest/update-url`. Future updates need only:
+
+```sh
+arest update
+```
+
+The updater downloads to a temporary file, checks that it is an `arest` Bash release with a version number, then atomically replaces the installed executable. Only configure an update URL you trust.

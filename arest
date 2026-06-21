@@ -3,6 +3,8 @@
 set -euo pipefail
 
 readonly API_BASE_URL="https://api.altstore.io"
+readonly AREST_VERSION="0.3.0"
+readonly UPDATE_CONFIG_FILE="$HOME/.config/arest/update-url"
 
 error() {
   printf 'arest: %s\n' "$*" >&2
@@ -95,6 +97,55 @@ federate() {
   printf '\n'
 }
 
+current_executable() {
+  local executable=$0
+  if [[ $executable != */* ]]; then
+    executable=$(command -v "$executable") || error "Could not find the installed arest executable."
+  fi
+  printf '%s' "$executable"
+}
+
+update() {
+  local update_url=${1-} executable downloaded_file downloaded_version
+
+  if [[ -z $update_url && -f $UPDATE_CONFIG_FILE ]]; then
+    update_url=$(<"$UPDATE_CONFIG_FILE")
+  fi
+  [[ -n $update_url ]] || error "No update URL is configured. Run: arest update <https-url-to-arest>"
+  [[ $update_url =~ ^https:// ]] || error "Update URL must use HTTPS."
+
+  executable=$(current_executable)
+  downloaded_file=$(mktemp "${executable}.update.XXXXXX") || error "Cannot create an update file next to $executable."
+
+  if ! curl --fail --location --silent --show-error --output "$downloaded_file" "$update_url"; then
+    rm -f "$downloaded_file"
+    error "Could not download the update."
+  fi
+
+  downloaded_version=$(sed -nE 's/^readonly AREST_VERSION="([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' "$downloaded_file")
+  if [[ -z $downloaded_version ]] || ! head -n 1 "$downloaded_file" | grep -Fqx '#!/usr/bin/env bash'; then
+    rm -f "$downloaded_file"
+    error "The downloaded file is not a valid arest release."
+  fi
+
+  mkdir -p "$(dirname "$UPDATE_CONFIG_FILE")"
+  printf '%s\n' "$update_url" > "$UPDATE_CONFIG_FILE"
+
+  if [[ $downloaded_version == "$AREST_VERSION" ]]; then
+    rm -f "$downloaded_file"
+    printf 'arest %s is already up to date.\n' "$AREST_VERSION"
+    return
+  fi
+
+  chmod 755 "$downloaded_file"
+  mv "$downloaded_file" "$executable" || {
+    rm -f "$downloaded_file"
+    error "Cannot replace $executable. Reinstall with: ./install.sh"
+  }
+
+  printf 'Updated arest from %s to %s.\n' "$AREST_VERSION" "$downloaded_version"
+}
+
 usage() {
   cat <<'EOF'
 Usage: arest [command]
@@ -106,6 +157,8 @@ Commands:
   get-adp <adp-id>
   process-adp <adp-id>
   federate <source-url>
+  update [https-url-to-arest]
+  version
 EOF
 }
 
@@ -116,7 +169,8 @@ AltStore REST API helper
 2. Check or download ADP
 3. Process ADP
 4. Federate source
-5. Exit
+5. Update arest
+6. Exit
 EOF
 
   local choice
@@ -126,8 +180,9 @@ EOF
     2) get_adp "$(prompt "Notarized ADP ID")" ;;
     3) process_adp "$(prompt "Notarized ADP ID")" ;;
     4) federate "$(prompt "Source URL")" ;;
-    5|q|quit|exit) ;;
-    *) error "Choose a number from 1 to 5." ;;
+    5) update ;;
+    6|q|quit|exit) ;;
+    *) error "Choose a number from 1 to 6." ;;
   esac
 }
 
@@ -136,6 +191,14 @@ case $# in
   1)
     case $1 in
       help|--help|-h) usage ;;
+      version|--version|-v) printf 'arest %s\n' "$AREST_VERSION" ;;
+      update) update ;;
+      *) usage >&2; error "Invalid command." ;;
+    esac
+    ;;
+  3)
+    case $1 in
+      register) register "$2" "$3" ;;
       *) usage >&2; error "Invalid command." ;;
     esac
     ;;
@@ -144,12 +207,9 @@ case $# in
       get-adp) get_adp "$2" ;;
       process-adp) process_adp "$2" ;;
       federate) federate "$2" ;;
+      update) update "$2" ;;
       *) usage >&2; error "Invalid command." ;;
     esac
-    ;;
-  3)
-    [[ $1 == register ]] || { usage >&2; error "Invalid command."; }
-    register "$2" "$3"
     ;;
   *) usage >&2; error "Invalid command." ;;
 esac
