@@ -29,7 +29,13 @@ Launch the interactive helper:
 arest
 ```
 
-The interactive menu uses a native terminal UI with color and a boxed layout when attached to a terminal. It prompts for the required values, prints the API response, and pauses before returning to the menu after each successful action. ADP processing and other successful requests show a confirmation message. When an ADP has finished processing, `arest` shows its `downloadURL` and can open it in your default browser.
+The interactive menu uses a native terminal UI with a blue boxed layout. Use the ↑ and ↓ arrow keys to move, then press Return to select; number keys and `q` also work. It prompts for the required values, prints the API response, and pauses before returning to the menu after each successful action. ADP processing and other successful requests show a confirmation message. When an ADP has finished processing, `arest` shows its `downloadURL` and can open it in your default browser.
+
+## ADP history and settings
+
+Successfully checked ADP IDs are saved locally in `~/.config/arest/adp-history`. Selecting **Check or download ADP** or **Process ADP** lets you choose a saved ID by number or enter a new one. The **ADP history** menu item displays saved IDs.
+
+The default history contains five IDs. Under **Settings**, you can set a limit from 1 to 50 or clear the history.
 
 The same actions are available as commands for scripts:
 

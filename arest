@@ -3,8 +3,11 @@
 set -euo pipefail
 
 readonly API_BASE_URL="https://api.altstore.io"
-readonly AREST_VERSION="0.4.0"
-readonly UPDATE_CONFIG_FILE="$HOME/.config/arest/update-url"
+readonly AREST_VERSION="0.5.0"
+readonly CONFIG_DIR="$HOME/.config/arest"
+readonly UPDATE_CONFIG_FILE="$CONFIG_DIR/update-url"
+readonly SETTINGS_FILE="$CONFIG_DIR/settings"
+readonly ADP_HISTORY_FILE="$CONFIG_DIR/adp-history"
 
 if [[ -t 1 ]]; then
   readonly UI_RESET=$(tput sgr0)
@@ -43,8 +46,11 @@ json_escape() {
 
 prompt() {
   local label=$1 value
-  read -r -p "$label: " value || exit 0
-  [[ -n $value ]] || error "$label is required."
+  read -r -p "$label: " value || return 1
+  [[ -n $value ]] || {
+    printf 'arest: %s is required.\n' "$label" >&2
+    return 1
+  }
   printf '%s' "$value"
 }
 
@@ -94,6 +100,7 @@ register() {
 get_adp() {
   local adp_id=$1 response download_url
   response=$(api_request GET "/adps/$adp_id")
+  record_adp_id "$adp_id"
   printf '%s\n' "$response"
   download_url=$(printf '%s' "$response" | sed -nE 's/.*"downloadURL"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p')
 
@@ -106,6 +113,107 @@ get_adp() {
   fi
 
   printf '\nADP status checked successfully.\n'
+}
+
+history_limit() {
+  local limit
+  if [[ -f $SETTINGS_FILE ]]; then
+    limit=$(sed -nE 's/^adp_history_limit=([0-9]+)$/\1/p' "$SETTINGS_FILE" | head -n 1)
+  else
+    limit=""
+  fi
+  if [[ $limit =~ ^[1-9][0-9]*$ ]] && [[ $limit -le 50 ]]; then
+    printf '%s' "$limit"
+  else
+    printf '5'
+  fi
+}
+
+record_adp_id() {
+  local adp_id=$1 limit temporary_file trimmed_file
+  mkdir -p "$CONFIG_DIR"
+  limit=$(history_limit)
+  temporary_file=$(mktemp "$CONFIG_DIR/adp-history.XXXXXX") || error "Could not save ADP history."
+
+  {
+    printf '%s\n' "$adp_id"
+    if [[ -f $ADP_HISTORY_FILE ]]; then
+      awk -v adp_id="$adp_id" '$0 != adp_id' "$ADP_HISTORY_FILE"
+    fi
+  } > "$temporary_file"
+  trimmed_file=$(mktemp "$CONFIG_DIR/adp-history.trimmed.XXXXXX") || error "Could not save ADP history."
+  head -n "$limit" "$temporary_file" > "$trimmed_file"
+  rm -f "$temporary_file"
+  mv "$trimmed_file" "$ADP_HISTORY_FILE"
+}
+
+display_adp_history() {
+  if [[ ! -s $ADP_HISTORY_FILE ]]; then
+    printf 'No ADP IDs have been checked yet.\n'
+    return
+  fi
+
+  printf '%s%sRecently checked ADP IDs%s\n' "$UI_ACCENT" "$UI_BOLD" "$UI_RESET"
+  nl -ba "$ADP_HISTORY_FILE"
+}
+
+select_adp_id() {
+  local choice
+  if [[ -s $ADP_HISTORY_FILE ]]; then
+    display_adp_history
+    read -r -p 'Select a saved ADP ID by number, or enter a new ADP ID: ' choice || exit 0
+    if [[ $choice =~ ^[1-9][0-9]*$ ]]; then
+      SELECTED_ADP_ID=$(sed -n "${choice}p" "$ADP_HISTORY_FILE")
+      [[ -n $SELECTED_ADP_ID ]] || error "No saved ADP ID exists at position $choice."
+    else
+      SELECTED_ADP_ID=$choice
+    fi
+  else
+    SELECTED_ADP_ID=$(prompt "Notarized ADP ID")
+  fi
+  [[ -n $SELECTED_ADP_ID ]] || error "Notarized ADP ID is required."
+}
+
+save_history_limit() {
+  local limit=$1
+  [[ $limit =~ ^[1-9][0-9]*$ ]] && [[ $limit -le 50 ]] || error "History limit must be a number from 1 to 50."
+  mkdir -p "$CONFIG_DIR"
+  printf 'adp_history_limit=%s\n' "$limit" > "$SETTINGS_FILE"
+  if [[ -f $ADP_HISTORY_FILE ]]; then
+    local trimmed_file
+    trimmed_file=$(mktemp "$CONFIG_DIR/adp-history.trimmed.XXXXXX") || error "Could not update ADP history."
+    head -n "$limit" "$ADP_HISTORY_FILE" > "$trimmed_file"
+    mv "$trimmed_file" "$ADP_HISTORY_FILE"
+  fi
+}
+
+settings_menu() {
+  local choice new_limit
+  while true; do
+    [[ -t 1 ]] && clear
+    printf '%s╭──────────────────────────────────────────╮%s\n' "$UI_BORDER" "$UI_RESET"
+    printf '%s│%s%s                  SETTINGS                  %s%s│%s\n' "$UI_BORDER" "$UI_ACCENT" "$UI_BOLD" "$UI_RESET" "$UI_BORDER" "$UI_RESET"
+    printf '%s╰──────────────────────────────────────────╯%s\n\n' "$UI_BORDER" "$UI_RESET"
+    printf '1. Set ADP history limit (current: %s)\n' "$(history_limit)"
+    printf '2. Clear saved ADP IDs\n'
+    printf '3. Back\n\n'
+    choice=$(prompt "Choose an option") || return
+    case $choice in
+      1)
+        new_limit=$(prompt "History limit (1-50)") || return
+        save_history_limit "$new_limit"
+        printf 'ADP history limit set to %s.\n' "$new_limit"
+        read -r -p 'Press Return to continue...'
+        ;;
+      2)
+        rm -f "$ADP_HISTORY_FILE"
+        printf 'Saved ADP IDs cleared.\n'
+        read -r -p 'Press Return to continue...'
+        ;;
+      3|q|quit|exit) return ;;
+      *) printf 'Choose a number from 1 to 3.\n' >&2 ;;
+    esac
+  done
 }
 
 process_adp() {
@@ -207,7 +315,9 @@ render_menu() {
   render_menu_item 2 "$selected_index" 'Process ADP'
   render_menu_item 3 "$selected_index" 'Federate source'
   render_menu_item 4 "$selected_index" 'Update arest'
-  render_menu_item 5 "$selected_index" 'Exit'
+  render_menu_item 5 "$selected_index" 'ADP history'
+  render_menu_item 6 "$selected_index" 'Settings'
+  render_menu_item 7 "$selected_index" 'Exit'
   printf '\n%s↑/↓%s navigate  %sEnter%s select  %sq%s quit\n' "$UI_ACCENT" "$UI_RESET" "$UI_ACCENT" "$UI_RESET" "$UI_ACCENT" "$UI_RESET"
 }
 
@@ -221,13 +331,13 @@ choose_menu_option() {
       $'\e')
         IFS= read -rsn2 sequence || continue
         case $sequence in
-          '[A') selected_index=$(( (selected_index + 5) % 6 )) ;;
-          '[B') selected_index=$(( (selected_index + 1) % 6 )) ;;
+          '[A') selected_index=$(( (selected_index + 7) % 8 )) ;;
+          '[B') selected_index=$(( (selected_index + 1) % 8 )) ;;
         esac
         ;;
       '') MENU_CHOICE=$((selected_index + 1)); return 0 ;;
-      [1-6]) MENU_CHOICE=$key; return 0 ;;
-      q|Q) MENU_CHOICE=6; return 0 ;;
+      [1-8]) MENU_CHOICE=$key; return 0 ;;
+      q|Q) MENU_CHOICE=8; return 0 ;;
     esac
   done
 }
@@ -245,12 +355,14 @@ interactive_menu() {
     selected_index=$((MENU_CHOICE - 1))
     case $MENU_CHOICE in
       1) register "$(prompt "Apple Developer ID")" "$(prompt "Email address")"; return_to_menu ;;
-      2) get_adp "$(prompt "Notarized ADP ID")"; return_to_menu ;;
-      3) process_adp "$(prompt "Notarized ADP ID")"; return_to_menu ;;
+      2) select_adp_id; get_adp "$SELECTED_ADP_ID"; return_to_menu ;;
+      3) select_adp_id; process_adp "$SELECTED_ADP_ID"; return_to_menu ;;
       4) federate "$(prompt "Source URL")"; return_to_menu ;;
       5) update; return_to_menu ;;
-      6|q|quit|exit) return ;;
-      *) printf 'Choose a number from 1 to 6.\n' >&2 ;;
+      6) [[ -t 1 ]] && clear; display_adp_history; return_to_menu ;;
+      7) settings_menu ;;
+      8|q|quit|exit) return ;;
+      *) printf 'Choose a number from 1 to 8.\n' >&2 ;;
     esac
   done
 }
