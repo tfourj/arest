@@ -1,6 +1,6 @@
 # arest
 
-`arest` is a dependency-free macOS Bash helper for the [AltStore REST API](https://api.altstore.io). Its code is organized under `src/` into UI, API, history, settings, and action modules.
+`arest` is a dependency-free macOS Bash helper for the [AltStore REST API](https://api.altstore.io). Run `./arest` from the repository root. Its supporting code is organized under `src/lib` into UI, API, history, settings, and action modules.
 
 ## Requirements
 
@@ -53,7 +53,7 @@ Run `arest --help` to display the command reference. Use `arest version` to show
 `arest` can replace itself from an HTTPS URL that points directly to the published `arest` script. Configure and run the first update with:
 
 ```sh
-arest update "https://raw.githubusercontent.com/OWNER/REPOSITORY/main/src/arest"
+arest update "https://raw.githubusercontent.com/OWNER/REPOSITORY/main/arest"
 ```
 
 The update URL is saved in `~/.config/arest/update-url`. Future updates need only:

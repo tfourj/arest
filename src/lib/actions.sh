@@ -29,7 +29,7 @@ federate() {
 
 update() {
   local url=${1-} base temp version file
-  local files=(arest lib/core.sh lib/api.sh lib/history.sh lib/ui.sh lib/settings.sh lib/actions.sh)
+  local files=(arest src/lib/core.sh src/lib/api.sh src/lib/history.sh src/lib/ui.sh src/lib/settings.sh src/lib/actions.sh)
   [[ -z $url && -f $UPDATE_CONFIG_FILE ]] && url=$(<"$UPDATE_CONFIG_FILE")
   [[ -n $url && $url =~ ^https://.*/arest$ ]] || error "Run: arest update <https-url-to-src/arest>"
   base=${url%/arest}
@@ -38,7 +38,7 @@ update() {
     mkdir -p "$temp/$(dirname "$file")"
     curl --fail --location --silent --show-error --output "$temp/$file" "$base/$file" || { rm -rf "$temp"; error "Could not download the update."; }
   done
-  version=$(sed -nE 's/^readonly AREST_VERSION="([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' "$temp/lib/core.sh")
+  version=$(sed -nE 's/^readonly AREST_VERSION="([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' "$temp/src/lib/core.sh")
   [[ -n $version ]] || { rm -rf "$temp"; error "Downloaded files are not a valid arest release."; }
   mkdir -p "$CONFIG_DIR"
   printf '%s\n' "$url" > "$UPDATE_CONFIG_FILE"

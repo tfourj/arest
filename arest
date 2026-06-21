@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
+
 set -euo pipefail
 
 readonly APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$APP_DIR/lib/core.sh"
-source "$APP_DIR/lib/api.sh"
-source "$APP_DIR/lib/history.sh"
-source "$APP_DIR/lib/ui.sh"
-source "$APP_DIR/lib/settings.sh"
-source "$APP_DIR/lib/actions.sh"
+source "$APP_DIR/src/lib/core.sh"
+source "$APP_DIR/src/lib/api.sh"
+source "$APP_DIR/src/lib/history.sh"
+source "$APP_DIR/src/lib/ui.sh"
+source "$APP_DIR/src/lib/settings.sh"
+source "$APP_DIR/src/lib/actions.sh"
 
 case $# in
   0) interactive_menu ;;
@@ -17,7 +18,8 @@ case $# in
       version|--version|-v) printf 'arest %s\n' "$AREST_VERSION" ;;
       update) update ;;
       *) usage >&2; error "Invalid command." ;;
-    esac ;;
+    esac
+    ;;
   2)
     case $1 in
       get-adp) get_adp "$2" ;;
@@ -25,7 +27,10 @@ case $# in
       federate) federate "$2" ;;
       update) update "$2" ;;
       *) usage >&2; error "Invalid command." ;;
-    esac ;;
-  3) [[ $1 == register ]] && register "$2" "$3" || { usage >&2; error "Invalid command."; } ;;
+    esac
+    ;;
+  3)
+    [[ $1 == register ]] && register "$2" "$3" || { usage >&2; error "Invalid command."; }
+    ;;
   *) usage >&2; error "Invalid command." ;;
 esac

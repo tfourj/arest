@@ -41,15 +41,16 @@ configure_path() {
   printf 'Added %s to PATH in %s\n' "$INSTALL_DIR" "$profile"
 }
 
-[[ -f "$SCRIPT_DIR/src/arest" ]] || {
+[[ -f "$SCRIPT_DIR/arest" ]] || {
   printf 'install: arest executable not found next to install.sh\n' >&2
   exit 1
 }
 
 mkdir -p "$INSTALL_DIR"
 mkdir -p "$BUNDLE_DIR"
-cp -R "$SCRIPT_DIR/src/." "$BUNDLE_DIR"
-chmod 755 "$BUNDLE_DIR/arest"
+install -m 755 "$SCRIPT_DIR/arest" "$BUNDLE_DIR/arest"
+mkdir -p "$BUNDLE_DIR/src"
+cp -R "$SCRIPT_DIR/src/lib" "$BUNDLE_DIR/src"
 printf '#!/usr/bin/env bash\nexec "%s/arest" "$@"\n' "$BUNDLE_DIR" > "$INSTALL_DIR/arest"
 chmod 755 "$INSTALL_DIR/arest"
 
