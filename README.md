@@ -15,7 +15,7 @@ Install to `~/.local/bin`:
 ./install.sh
 ```
 
-If `~/.local/bin` is not already on your `PATH`, the installer prints the command required to add it. To install to a different directory, pass it as the first argument:
+The installer detects your login shell and adds the install directory to its startup file: `.zprofile` for zsh, `.bash_profile` for Bash, `config.fish` for Fish, and `.profile` for other shells. Restart the terminal after installation, or run the command printed by the installer. To install to a different directory, pass it as the first argument:
 
 ```sh
 ./install.sh /usr/local/bin
