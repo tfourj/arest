@@ -4,6 +4,7 @@ set -euo pipefail
 
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly INSTALL_DIR="${1:-$HOME/.local/bin}"
+readonly BUNDLE_DIR="$HOME/.local/share/arest"
 
 startup_file() {
   local login_shell=${SHELL:-}
@@ -40,13 +41,17 @@ configure_path() {
   printf 'Added %s to PATH in %s\n' "$INSTALL_DIR" "$profile"
 }
 
-[[ -f "$SCRIPT_DIR/arest" ]] || {
+[[ -f "$SCRIPT_DIR/src/arest" ]] || {
   printf 'install: arest executable not found next to install.sh\n' >&2
   exit 1
 }
 
 mkdir -p "$INSTALL_DIR"
-install -m 755 "$SCRIPT_DIR/arest" "$INSTALL_DIR/arest"
+mkdir -p "$BUNDLE_DIR"
+cp -R "$SCRIPT_DIR/src/." "$BUNDLE_DIR"
+chmod 755 "$BUNDLE_DIR/arest"
+printf '#!/usr/bin/env bash\nexec "%s/arest" "$@"\n' "$BUNDLE_DIR" > "$INSTALL_DIR/arest"
+chmod 755 "$INSTALL_DIR/arest"
 
 printf 'Installed arest to %s/arest\n' "$INSTALL_DIR"
 configure_path

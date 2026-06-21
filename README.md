@@ -1,6 +1,6 @@
 # arest
 
-`arest` is a dependency-free macOS Bash helper for the [AltStore REST API](https://api.altstore.io). It guides you through registering a Developer ID, checking an Alternative Distribution Package (ADP), processing an ADP, and federating an AltStore source.
+`arest` is a dependency-free macOS Bash helper for the [AltStore REST API](https://api.altstore.io). Its code is organized under `src/` into UI, API, history, settings, and action modules.
 
 ## Requirements
 
