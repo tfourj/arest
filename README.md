@@ -33,7 +33,7 @@ The interactive menu uses a native terminal UI with a blue boxed layout. Use the
 
 ## ADP history and settings
 
-Successfully checked ADP IDs are saved locally in `~/.config/arest/adp-history`. Selecting **Check or download ADP** or **Process ADP** lets you choose a saved ID by number or enter a new one. The **ADP history** menu item displays saved IDs.
+Successfully checked ADP IDs are saved locally in `~/.config/arest/adp-history` with the time they were saved. Selecting **Check or download ADP** or **Process ADP** lets you choose a saved ID by number or enter a new one. The **ADP history** menu item displays saved IDs with their saved time, for example `xxxxx.xxxxx.xxx.xx [13:25 31.12.2005]`.
 
 The default history contains five IDs. Under **Settings**, you can set a limit from 1 to 50 or clear the history.
 

@@ -5,13 +5,14 @@ history_limit() {
 }
 
 record_adp_id() {
-  local id=$1 limit temp trimmed
+  local id=$1 limit saved_at temp trimmed
   mkdir -p "$CONFIG_DIR"
   limit=$(history_limit)
+  saved_at=$(date '+%H:%M %d.%m.%Y')
   temp=$(mktemp "$CONFIG_DIR/adp-history.XXXXXX") || error "Could not save ADP history."
   {
-    printf '%s\n' "$id"
-    [[ -f $ADP_HISTORY_FILE ]] && awk -v id="$id" '$0 != id' "$ADP_HISTORY_FILE"
+    printf '%s\t%s\n' "$id" "$saved_at"
+    [[ -f $ADP_HISTORY_FILE ]] && awk -F '\t' -v id="$id" '$1 != id' "$ADP_HISTORY_FILE"
   } > "$temp"
   trimmed=$(mktemp "$CONFIG_DIR/adp-history.trimmed.XXXXXX")
   head -n "$limit" "$temp" > "$trimmed"
@@ -22,17 +23,18 @@ record_adp_id() {
 display_adp_history() {
   [[ -s $ADP_HISTORY_FILE ]] || { printf 'No ADP IDs have been checked yet.\n'; return; }
   printf '%s%sRecently checked ADP IDs%s\n' "$UI_ACCENT" "$UI_BOLD" "$UI_RESET"
-  nl -ba "$ADP_HISTORY_FILE"
+  awk -F '\t' '{ printf "%d. %s%s\n", NR, $1, ($2 == "" ? "" : " [" $2 "]") }' "$ADP_HISTORY_FILE"
 }
 
 select_adp_id() {
-  local choice
+  local choice saved_entry
   if [[ -s $ADP_HISTORY_FILE ]]; then
     display_adp_history
     read -r -p 'Select saved ID by number, or enter a new ADP ID [b to return]: ' choice || return 1
     [[ $choice == b ]] && return 2
     if [[ $choice =~ ^[1-9][0-9]*$ ]]; then
-      SELECTED_ADP_ID=$(sed -n "${choice}p" "$ADP_HISTORY_FILE")
+      saved_entry=$(sed -n "${choice}p" "$ADP_HISTORY_FILE")
+      SELECTED_ADP_ID=${saved_entry%%$'\t'*}
       [[ -n $SELECTED_ADP_ID ]] || error "No saved ADP ID exists at position $choice."
     else
       SELECTED_ADP_ID=$choice
