@@ -19,6 +19,7 @@ get_adp() {
 
 process_adp() {
   api_request POST /adps "{\"adpID\":\"$(json_escape "$1")\"}"
+  record_adp_id "$1"
   printf '\nADP processing request submitted successfully.\n'
 }
 
