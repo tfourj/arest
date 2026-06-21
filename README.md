@@ -53,7 +53,7 @@ Run `arest --help` to display the command reference. Use `arest version` to show
 `arest` can replace itself from an HTTPS URL that points directly to the published `arest` script. Configure and run the first update with:
 
 ```sh
-arest update "https://raw.githubusercontent.com/OWNER/REPOSITORY/main/arest"
+arest update "https://raw.githubusercontent.com/OWNER/REPOSITORY/main/src/arest"
 ```
 
 The update URL is saved in `~/.config/arest/update-url`. Future updates need only:

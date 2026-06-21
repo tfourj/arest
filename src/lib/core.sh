@@ -5,7 +5,27 @@ readonly UPDATE_CONFIG_FILE="$CONFIG_DIR/update-url"
 readonly SETTINGS_FILE="$CONFIG_DIR/settings"
 readonly ADP_HISTORY_FILE="$CONFIG_DIR/adp-history"
 
-error() { printf 'arest: %s\n' "$*" >&2; exit 1; }
-json_escape() { local value=$1; value=${value//\\/\\\\}; value=${value//\"/\\\"}; value=${value//$'\n'/\\n}; printf '%s' "$value"; }
-prompt() { local label=$1 value; read -r -p "$label [b to return]: " value || return 1; [[ $value == b ]] && return 2; [[ -n $value ]] || return 1; printf '%s' "$value"; }
-current_executable() { printf '%s' "$APP_DIR/arest"; }
+error() {
+  printf 'arest: %s\n' "$*" >&2
+  exit 1
+}
+
+json_escape() {
+  local value=$1
+  value=${value//\\/\\\\}
+  value=${value//\"/\\\"}
+  value=${value//$'\n'/\\n}
+  printf '%s' "$value"
+}
+
+prompt() {
+  local label=$1 value
+  read -r -p "$label [b to return]: " value || return 1
+  [[ $value == b ]] && return 2
+  [[ -n $value ]] || return 1
+  printf '%s' "$value"
+}
+
+current_executable() {
+  printf '%s' "$APP_DIR/arest"
+}
