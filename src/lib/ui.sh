@@ -20,8 +20,8 @@ render_menu() {
   local selected=$1
   [[ -t 1 ]] && clear
   printf '%s╭──────────────────────────────────────────╮\n' "$UI_BORDER"
-  printf '│%s%s                  A R E S T                 %s%s│\n' "$UI_ACCENT" "$UI_BOLD" "$UI_RESET" "$UI_BORDER"
-  printf '│             AltStore API helper             │\n'
+  printf '│%s%s                  A R E S T               %s%s│\n' "$UI_ACCENT" "$UI_BOLD" "$UI_RESET" "$UI_BORDER"
+  printf '│             AltStore API helper          │\n'
   printf '│              version %-5s               │\n' "$AREST_VERSION"
   printf '╰──────────────────────────────────────────╯%s\n\n' "$UI_RESET"
   render_menu_item 0 "$selected" 'Register Developer ID'
