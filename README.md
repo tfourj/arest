@@ -1,10 +1,11 @@
 # arest
 
-`arest` is a dependency-free macOS Bash helper for the [AltStore REST API](https://api.altstore.io). Run `./arest` from the repository root. Its supporting code is organized under `src/lib` into UI, API, history, settings, and action modules.
+`arest` is a macOS Bash helper for the [AltStore REST API](https://api.altstore.io). Run `./arest` from the repository root. Its supporting code is organized under `src/lib` into UI, API, history, settings, and action modules.
 
 ## Requirements
 
 - macOS with Bash, `curl`, and `open` (included with macOS)
+- Python 3 (`python3`), used to format API responses
 - A notarized ADP ID for the ADP actions
 
 ## Install

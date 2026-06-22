@@ -4,32 +4,7 @@ register() {
 }
 
 pretty_json() {
-  local json=${1//\\\//\/} char indent=0 index in_string=false escaped=false
-  for ((index = 0; index < ${#json}; index++)); do
-    char=${json:index:1}
-    if [[ $in_string == true ]]; then
-      printf '%s' "$char"
-      if [[ $escaped == true ]]; then
-        escaped=false
-      elif [[ $char == \\ ]]; then
-        escaped=true
-      elif [[ $char == '"' ]]; then
-        in_string=false
-      fi
-      continue
-    fi
-
-    case $char in
-      '"') in_string=true; printf '%s' "$char" ;;
-      '{'|'[') printf '%s\n' "$char"; ((indent += 2)); printf '%*s' "$indent" '' ;;
-      '}'|']') printf '\n'; ((indent -= 2)); printf '%*s%s' "$indent" '' "$char" ;;
-      ',') printf ',\n%*s' "$indent" '' ;;
-      ':') printf ': ' ;;
-      [[:space:]]) ;;
-      *) printf '%s' "$char" ;;
-    esac
-  done
-  printf '\n'
+  printf '%s' "$1" | python3 -m json.tool
 }
 
 get_adp() {

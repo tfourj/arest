@@ -10,6 +10,10 @@ error() {
   exit 1
 }
 
+require_python3() {
+  command -v python3 >/dev/null 2>&1 || error 'Python 3 is required. Install it with: brew install python'
+}
+
 json_escape() {
   local value=$1
   value=${value//\\/\\\\}
