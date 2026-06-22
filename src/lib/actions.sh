@@ -3,11 +3,40 @@ register() {
   printf '\nDeveloper ID registered successfully.\n'
 }
 
+pretty_json() {
+  local json=${1//\\\//\/} char indent=0 index in_string=false escaped=false
+  for ((index = 0; index < ${#json}; index++)); do
+    char=${json:index:1}
+    if [[ $in_string == true ]]; then
+      printf '%s' "$char"
+      if [[ $escaped == true ]]; then
+        escaped=false
+      elif [[ $char == \\ ]]; then
+        escaped=true
+      elif [[ $char == '"' ]]; then
+        in_string=false
+      fi
+      continue
+    fi
+
+    case $char in
+      '"') in_string=true; printf '%s' "$char" ;;
+      '{'|'[') printf '%s\n' "$char"; ((indent += 2)); printf '%*s' "$indent" '' ;;
+      '}'|']') printf '\n'; ((indent -= 2)); printf '%*s%s' "$indent" '' "$char" ;;
+      ',') printf ',\n%*s' "$indent" '' ;;
+      ':') printf ': ' ;;
+      [[:space:]]) ;;
+      *) printf '%s' "$char" ;;
+    esac
+  done
+  printf '\n'
+}
+
 get_adp() {
   local response url answer
   response=$(api_request GET "/adps/$1")
   record_adp_id "$1"
-  printf '%s\n' "$response"
+  pretty_json "$response"
   url=$(printf '%s' "$response" | sed -nE 's/.*"downloadURL"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p')
   url=${url//\\\//\/}
   if [[ -n $url ]]; then
