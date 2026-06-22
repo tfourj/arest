@@ -9,6 +9,7 @@ get_adp() {
   record_adp_id "$1"
   printf '%s\n' "$response"
   url=$(printf '%s' "$response" | sed -nE 's/.*"downloadURL"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/p')
+  url=${url//\\\//\/}
   if [[ -n $url ]]; then
     printf 'Download URL: %s\n' "$url"
     read -r -p 'Open in browser? [y/N/b] ' answer || true
