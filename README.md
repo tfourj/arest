@@ -19,4 +19,4 @@ arest
 - Check, download, and process ADPs
 - Federate sources
 - Saved ADP history
-- Built-in update command
+- Auto updates

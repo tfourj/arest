@@ -4,6 +4,7 @@ set -euo pipefail
 
 readonly APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$APP_DIR/src/lib/core.sh"
+auto_update_if_needed "$@"
 source "$APP_DIR/src/lib/api.sh"
 source "$APP_DIR/src/lib/history.sh"
 source "$APP_DIR/src/lib/ui.sh"

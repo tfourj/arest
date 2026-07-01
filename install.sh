@@ -124,6 +124,8 @@ has_local_source || download_source_bundle
 new_version=$(version_from "$SOURCE_DIR/src/lib/core.sh")
 old_version=$(version_from "$BUNDLE_DIR/src/lib/core.sh")
 was_installed=false
+escaped_install_dir=${INSTALL_DIR//\\/\\\\}
+escaped_install_dir=${escaped_install_dir//\"/\\\"}
 [[ -f $BUNDLE_DIR/arest ]] && was_installed=true
 
 print_header
@@ -136,7 +138,12 @@ mkdir -p "$BUNDLE_DIR"
 install -m 755 "$SOURCE_DIR/arest" "$BUNDLE_DIR/arest"
 mkdir -p "$BUNDLE_DIR/src"
 cp -R "$SOURCE_DIR/src/lib" "$BUNDLE_DIR/src"
-printf '#!/usr/bin/env bash\nexec "%s/arest" "$@"\n' "$BUNDLE_DIR" > "$INSTALL_DIR/arest"
+printf '%s\n' "$INSTALL_DIR" > "$BUNDLE_DIR/install-dir"
+{
+  printf '#!/usr/bin/env bash\n'
+  printf 'export AREST_INSTALL_DIR="%s"\n' "$escaped_install_dir"
+  printf 'exec "%s/arest" "$@"\n' "$BUNDLE_DIR"
+} > "$INSTALL_DIR/arest"
 chmod 755 "$INSTALL_DIR/arest"
 
 if [[ $was_installed == true ]]; then

@@ -34,23 +34,7 @@ federate() {
 }
 
 update() {
-  local url=${1-} base temp version file
-  local files=(arest src/lib/core.sh src/lib/api.sh src/lib/history.sh src/lib/ui.sh src/lib/settings.sh src/lib/actions.sh)
-  [[ -z $url && -f $UPDATE_CONFIG_FILE ]] && url=$(<"$UPDATE_CONFIG_FILE")
-  [[ -n $url && $url =~ ^https://.*/arest$ ]] || error "Run: arest update <https-url-to-src/arest>"
-  base=${url%/arest}
-  temp=$(mktemp -d "$APP_DIR.update.XXXXXX") || error "Could not create update workspace."
-  for file in "${files[@]}"; do
-    mkdir -p "$temp/$(dirname "$file")"
-    curl --fail --location --silent --show-error --output "$temp/$file" "$base/$file" || { rm -rf "$temp"; error "Could not download the update."; }
-  done
-  version=$(sed -nE 's/^readonly AREST_VERSION="([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' "$temp/src/lib/core.sh")
-  [[ -n $version ]] || { rm -rf "$temp"; error "Downloaded files are not a valid arest release."; }
-  mkdir -p "$CONFIG_DIR"
-  printf '%s\n' "$url" > "$UPDATE_CONFIG_FILE"
-  if [[ $version == "$AREST_VERSION" ]]; then rm -rf "$temp"; printf 'arest %s is already up to date.\n' "$AREST_VERSION"; return; fi
-  cp -R "$temp/." "$APP_DIR"; chmod 755 "$APP_DIR/arest"; rm -rf "$temp"
-  printf 'Updated arest from %s to %s.\n' "$AREST_VERSION" "$version"
+  install_latest_version "${1:-}"
 }
 
 usage() { printf 'Usage: arest [command]\n\nCommands: register, get-adp, process-adp, federate, update, version\n'; }
