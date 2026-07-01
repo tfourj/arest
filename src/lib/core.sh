@@ -1,5 +1,5 @@
 readonly API_BASE_URL="https://api.altstore.io"
-readonly AREST_VERSION="0.10.1"
+readonly AREST_VERSION="0.10.2"
 readonly CONFIG_DIR="$HOME/.config/arest"
 readonly UPDATE_CONFIG_FILE="$CONFIG_DIR/update-url"
 readonly SETTINGS_FILE="$CONFIG_DIR/settings"
@@ -136,6 +136,13 @@ install_latest_version() {
   printf '%s\n' "$source" > "$UPDATE_CONFIG_FILE"
 }
 
+confirm_auto_update() {
+  local remote_version=$1 answer
+  printf 'arest %s is available. Update from %s now? [Y/n] ' "$remote_version" "$AREST_VERSION" >&2
+  IFS= read -r answer || return 1
+  [[ -z $answer || $answer == [Yy] ]]
+}
+
 auto_update_if_needed() {
   local source remote_version
   [[ ${AREST_SKIP_UPDATE_CHECK:-} == 1 ]] && return 0
@@ -147,8 +154,14 @@ auto_update_if_needed() {
   source=$(configured_update_source)
   remote_version=$(latest_remote_version "$source" 2>/dev/null) || return 0
   semver_gt "$remote_version" "$AREST_VERSION" || return 0
+  [[ -t 0 ]] || return 0
 
-  printf 'arest %s is available. Updating from %s...\n' "$remote_version" "$AREST_VERSION" >&2
+  if ! confirm_auto_update "$remote_version"; then
+    printf 'Skipping arest update.\n' >&2
+    return 0
+  fi
+
+  printf 'Updating arest from %s to %s...\n' "$AREST_VERSION" "$remote_version" >&2
   if run_update_installer "$source" >&2; then
     printf 'Restarting arest %s...\n' "$remote_version" >&2
     AREST_SKIP_UPDATE_CHECK=1 exec "$APP_DIR/arest" "$@"
