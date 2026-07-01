@@ -16,8 +16,8 @@ get_adp() {
   url=${url//\\\//\/}
   if [[ -n $url ]]; then
     printf 'Download URL: %s\n' "$url"
-    read -r -p 'Open in browser? [y/N/b] ' answer || true
-    [[ $answer == [Yy] ]] && open "$url"
+    read -r -p 'Open in browser? [Y/n] ' answer || true
+    [[ -z $answer || $answer == [Yy] ]] && open "$url"
   fi
   printf '\nADP status checked successfully.\n'
 }
