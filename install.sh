@@ -56,12 +56,23 @@ version_from() {
   sed -nE 's/^readonly AREST_VERSION="([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' "$core_file" | head -n 1
 }
 
+cache_busted_url() {
+  local url=$1 separator="?"
+  case $url in
+    http://*|https://*)
+      [[ $url == *\?* ]] && separator="&"
+      printf '%s%sarest_cache_bust=%s' "$url" "$separator" "$(date +%s)"
+      ;;
+    *) printf '%s' "$url" ;;
+  esac
+}
+
 has_local_source() {
   [[ -n $SCRIPT_DIR && -f "$SCRIPT_DIR/install.sh" && -f "$SCRIPT_DIR/arest" && -d "$SCRIPT_DIR/src/lib" ]]
 }
 
 download_source_bundle() {
-  local file target url_base
+  local file target url url_base
   command -v curl >/dev/null 2>&1 || fail "curl is required to download arest."
 
   TEMP_SOURCE_DIR=$(mktemp -d) || fail "could not create a temporary directory."
@@ -69,8 +80,10 @@ download_source_bundle() {
 
   for file in "${SOURCE_FILES[@]}"; do
     target="$TEMP_SOURCE_DIR/$file"
+    url=$(cache_busted_url "$url_base/$file")
     mkdir -p "$(dirname "$target")"
-    curl --fail --location --silent --show-error --output "$target" "$url_base/$file" || {
+    curl --fail --location --silent --show-error --header 'Cache-Control: no-cache' \
+      --header 'Pragma: no-cache' --output "$target" "$url" || {
       fail "could not download $file from $url_base."
     }
   done

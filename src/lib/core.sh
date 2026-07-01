@@ -1,5 +1,5 @@
 readonly API_BASE_URL="https://api.altstore.io"
-readonly AREST_VERSION="0.10.0"
+readonly AREST_VERSION="0.10.1"
 readonly CONFIG_DIR="$HOME/.config/arest"
 readonly UPDATE_CONFIG_FILE="$CONFIG_DIR/update-url"
 readonly SETTINGS_FILE="$CONFIG_DIR/settings"
@@ -38,6 +38,17 @@ configured_update_source() {
   normalize_update_source "$source"
 }
 
+cache_busted_url() {
+  local url=$1 separator="?"
+  case $url in
+    http://*|https://*)
+      [[ $url == *\?* ]] && separator="&"
+      printf '%s%sarest_cache_bust=%s' "$url" "$separator" "$(date +%s)"
+      ;;
+    *) printf '%s' "$url" ;;
+  esac
+}
+
 semver_gt() {
   local newer=$1 current=$2
   local newer_major newer_minor newer_patch current_major current_minor current_patch
@@ -55,9 +66,11 @@ semver_gt() {
 }
 
 latest_remote_version() {
-  local source=${1:-} core version
+  local source=${1:-} core core_url version
   source=$(normalize_update_source "$source")
-  core=$(curl --fail --location --silent --show-error "$source/src/lib/core.sh") || return 1
+  core_url=$(cache_busted_url "$source/src/lib/core.sh")
+  core=$(curl --fail --location --silent --show-error \
+    --header 'Cache-Control: no-cache' --header 'Pragma: no-cache' "$core_url") || return 1
   version=$(printf '%s' "$core" | sed -nE 's/^readonly AREST_VERSION="([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' | head -n 1)
   [[ -n $version ]] || return 1
   printf '%s' "$version"
@@ -85,13 +98,15 @@ installed_command_dir() {
 }
 
 run_update_installer() {
-  local source=${1:-} install_dir temp installer status
+  local source=${1:-} install_dir temp installer installer_url status
   source=$(normalize_update_source "$source")
   install_dir=$(installed_command_dir)
   temp=$(mktemp -d) || return 1
   installer="$temp/install.sh"
+  installer_url=$(cache_busted_url "$source/install.sh")
 
-  curl --fail --location --silent --show-error --output "$installer" "$source/install.sh" || {
+  curl --fail --location --silent --show-error --header 'Cache-Control: no-cache' \
+    --header 'Pragma: no-cache' --output "$installer" "$installer_url" || {
     rm -rf "$temp"
     return 1
   }
