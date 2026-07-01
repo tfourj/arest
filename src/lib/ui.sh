@@ -9,10 +9,12 @@ fi
 
 render_menu_item() {
   local index=$1 selected=$2 label=$3
+  local number=$((index + 1))
   if [[ $index -eq $selected ]]; then
-    printf '%s%s  ›  %-35s%s\n' "$UI_SELECTED_BACKGROUND" "$UI_SELECTED_TEXT" "$label" "$UI_RESET"
+    printf '%s%s  › %d. %-32s%s\n' \
+      "$UI_SELECTED_BACKGROUND" "$UI_SELECTED_TEXT" "$number" "$label" "$UI_RESET"
   else
-    printf '     %-35s\n' "$label"
+    printf '    %d. %-32s\n' "$number" "$label"
   fi
 }
 
@@ -32,7 +34,9 @@ render_menu() {
   render_menu_item 5 "$selected" 'ADP history'
   render_menu_item 6 "$selected" 'Settings'
   render_menu_item 7 "$selected" 'Exit'
-  printf '\n%s↑/↓%s navigate  %sEnter%s select  %sb%s back  %sq%s quit\n' "$UI_ACCENT" "$UI_RESET" "$UI_ACCENT" "$UI_RESET" "$UI_ACCENT" "$UI_RESET" "$UI_ACCENT" "$UI_RESET"
+  printf '\n%s↑/↓%s navigate  %s1-8%s select  %sEnter%s select  %sb%s back  %sq%s quit\n' \
+    "$UI_ACCENT" "$UI_RESET" "$UI_ACCENT" "$UI_RESET" "$UI_ACCENT" "$UI_RESET" \
+    "$UI_ACCENT" "$UI_RESET" "$UI_ACCENT" "$UI_RESET"
 }
 
 choose_menu_option() {
