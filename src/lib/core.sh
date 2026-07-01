@@ -1,5 +1,5 @@
 readonly API_BASE_URL="https://api.altstore.io"
-readonly AREST_VERSION="0.9.1"
+readonly AREST_VERSION="0.10.0"
 readonly CONFIG_DIR="$HOME/.config/arest"
 readonly UPDATE_CONFIG_FILE="$CONFIG_DIR/update-url"
 readonly SETTINGS_FILE="$CONFIG_DIR/settings"
