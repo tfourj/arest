@@ -49,7 +49,7 @@ interactive_menu() {
       2) select_adp_id && get_adp "$SELECTED_ADP_ID" && return_to_menu ;;
       3) select_adp_id && process_adp "$SELECTED_ADP_ID" && return_to_menu ;;
       4) source=$(prompt 'Source URL') && federate "$source" && return_to_menu ;;
-      5) update ;;
+      5) update; return_to_menu ;;
       6) display_adp_history; return_to_menu ;;
       7) settings_menu ;;
       8) return ;;
