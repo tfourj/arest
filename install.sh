@@ -2,12 +2,43 @@
 
 set -euo pipefail
 
-readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+script_source=${BASH_SOURCE[0]:-}
+if [[ -n $script_source && -e $script_source ]]; then
+  SCRIPT_DIR="$(cd "$(dirname "$script_source")" && pwd)"
+else
+  SCRIPT_DIR=""
+fi
+readonly SCRIPT_DIR
 readonly INSTALL_DIR="${1:-$HOME/.local/bin}"
 readonly BUNDLE_DIR="$HOME/.local/share/arest"
+readonly SOURCE_URL_BASE="${AREST_INSTALL_SOURCE_URL:-https://raw.githubusercontent.com/tfourj/arest/main}"
 readonly TERMINAL_NAME="${TERM_PROGRAM:-${TERM:-Unknown terminal}}"
 login_shell_path=${SHELL:-/bin/sh}
 readonly LOGIN_SHELL="${login_shell_path##*/}"
+SOURCE_DIR="$SCRIPT_DIR"
+SOURCE_LABEL="local checkout"
+TEMP_SOURCE_DIR=""
+SOURCE_FILES=(
+  arest
+  src/lib/core.sh
+  src/lib/api.sh
+  src/lib/history.sh
+  src/lib/ui.sh
+  src/lib/settings.sh
+  src/lib/actions.sh
+)
+
+fail() {
+  printf 'install: %s\n' "$*" >&2
+  exit 1
+}
+
+cleanup() {
+  [[ -n $TEMP_SOURCE_DIR ]] || return 0
+  rm -rf "$TEMP_SOURCE_DIR"
+}
+
+trap cleanup EXIT
 
 if [[ -t 1 && -n ${TERM:-} ]]; then
   readonly RESET=$(tput sgr0)
@@ -23,6 +54,30 @@ version_from() {
   local core_file=$1
   [[ -f $core_file ]] || return 0
   sed -nE 's/^readonly AREST_VERSION="([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' "$core_file" | head -n 1
+}
+
+has_local_source() {
+  [[ -n $SCRIPT_DIR && -f "$SCRIPT_DIR/install.sh" && -f "$SCRIPT_DIR/arest" && -d "$SCRIPT_DIR/src/lib" ]]
+}
+
+download_source_bundle() {
+  local file target url_base
+  command -v curl >/dev/null 2>&1 || fail "curl is required to download arest."
+
+  TEMP_SOURCE_DIR=$(mktemp -d) || fail "could not create a temporary directory."
+  url_base=${SOURCE_URL_BASE%/}
+
+  for file in "${SOURCE_FILES[@]}"; do
+    target="$TEMP_SOURCE_DIR/$file"
+    mkdir -p "$(dirname "$target")"
+    curl --fail --location --silent --show-error --output "$target" "$url_base/$file" || {
+      fail "could not download $file from $url_base."
+    }
+  done
+
+  chmod 755 "$TEMP_SOURCE_DIR/arest"
+  SOURCE_DIR="$TEMP_SOURCE_DIR"
+  SOURCE_LABEL="$url_base"
 }
 
 print_header() {
@@ -62,25 +117,25 @@ configure_path() {
   printf '  PATH:    added %s in %s\n' "$INSTALL_DIR" "$profile"
 }
 
-[[ -f "$SCRIPT_DIR/arest" ]] || {
-  printf 'install: arest executable not found next to install.sh\n' >&2
-  exit 1
-}
+has_local_source || download_source_bundle
 
-new_version=$(version_from "$SCRIPT_DIR/src/lib/core.sh")
+[[ -f "$SOURCE_DIR/arest" && -d "$SOURCE_DIR/src/lib" ]] || fail "arest source files are missing."
+
+new_version=$(version_from "$SOURCE_DIR/src/lib/core.sh")
 old_version=$(version_from "$BUNDLE_DIR/src/lib/core.sh")
 was_installed=false
 [[ -f $BUNDLE_DIR/arest ]] && was_installed=true
 
 print_header
+printf '  Source:   %s\n' "$SOURCE_LABEL"
 printf '  Terminal: %s\n' "$TERMINAL_NAME"
 printf '  Shell:    %s\n\n' "$LOGIN_SHELL"
 
 mkdir -p "$INSTALL_DIR"
 mkdir -p "$BUNDLE_DIR"
-install -m 755 "$SCRIPT_DIR/arest" "$BUNDLE_DIR/arest"
+install -m 755 "$SOURCE_DIR/arest" "$BUNDLE_DIR/arest"
 mkdir -p "$BUNDLE_DIR/src"
-cp -R "$SCRIPT_DIR/src/lib" "$BUNDLE_DIR/src"
+cp -R "$SOURCE_DIR/src/lib" "$BUNDLE_DIR/src"
 printf '#!/usr/bin/env bash\nexec "%s/arest" "$@"\n' "$BUNDLE_DIR" > "$INSTALL_DIR/arest"
 chmod 755 "$INSTALL_DIR/arest"
 
