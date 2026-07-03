@@ -12,11 +12,11 @@ settings_menu() {
     printf '%sSETTINGS%s\n' "$UI_ACCENT" "$UI_RESET"
     printf '1. Set ADP history limit (current: %s)\n' "$(history_limit)"
     printf '2. Clear saved ADP IDs\n3. Back\n'
-    choice=$(prompt 'Choose an option') || return
+    read -r -p 'Choose an option [b to return]: ' choice || return 1
     case $choice in
       1) limit=$(prompt 'History limit (1-50)') || continue; save_history_limit "$limit" ;;
       2) rm -f "$ADP_HISTORY_FILE"; printf 'Saved ADP IDs cleared.\n' ;;
-      3|b) return ;;
+      3|b|B) return 0 ;;
     esac
   done
 }
