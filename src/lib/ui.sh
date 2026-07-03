@@ -18,14 +18,33 @@ render_menu_item() {
   fi
 }
 
+render_banner() {
+  local padding=11 width=0 border='' line left right i
+  local lines=("$@")
+  for line in "${lines[@]}"; do
+    (( ${#line} > width )) && width=${#line}
+  done
+  width=$((width + padding * 2))
+  for ((i = 0; i < width; i++)); do border+='─'; done
+  printf '%s╭%s╮\n' "$UI_BORDER" "$border"
+  for i in "${!lines[@]}"; do
+    line=${lines[i]}
+    left=$(( (width - ${#line}) / 2 ))
+    right=$(( width - ${#line} - left ))
+    if (( i == 0 )); then
+      printf '│%*s%s%s%s%s%s%*s│\n' \
+        "$left" '' "$UI_ACCENT" "$UI_BOLD" "$line" "$UI_RESET" "$UI_BORDER" "$right" ''
+    else
+      printf '│%*s%s%*s│\n' "$left" '' "$line" "$right" ''
+    fi
+  done
+  printf '╰%s╯%s\n\n' "$border" "$UI_RESET"
+}
+
 render_menu() {
   local selected=$1
   [[ -t 1 ]] && clear
-  printf '%s╭──────────────────────────────────────────╮\n' "$UI_BORDER"
-  printf '│%s%s                  A R E S T               %s%s│\n' "$UI_ACCENT" "$UI_BOLD" "$UI_RESET" "$UI_BORDER"
-  printf '│             AltStore API helper          │\n'
-  printf '│              version %-5s               │\n' "$AREST_VERSION"
-  printf '╰──────────────────────────────────────────╯%s\n\n' "$UI_RESET"
+  render_banner 'A R E S T' 'AltStore API helper' "version $AREST_VERSION"
   render_menu_item 0 "$selected" 'Register Developer ID'
   render_menu_item 1 "$selected" 'Check or download ADP'
   render_menu_item 2 "$selected" 'Process ADP'
