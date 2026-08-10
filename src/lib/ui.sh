@@ -45,9 +45,9 @@ render_menu() {
   local selected=$1
   [[ -t 1 ]] && clear
   render_banner 'A R E S T' 'AltStore API helper' "version $AREST_VERSION"
-  render_menu_item 0 "$selected" 'Register Developer ID'
-  render_menu_item 1 "$selected" 'Check or download ADP'
-  render_menu_item 2 "$selected" 'Process ADP'
+  render_menu_item 0 "$selected" 'Check or download ADP'
+  render_menu_item 1 "$selected" 'Process ADP'
+  render_menu_item 2 "$selected" 'Register Developer ID'
   render_menu_item 3 "$selected" 'Federate source'
   render_menu_item 4 "$selected" 'Update arest'
   render_menu_item 5 "$selected" 'ADP history'

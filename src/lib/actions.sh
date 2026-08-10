@@ -45,9 +45,9 @@ interactive_menu() {
     choose_menu_option "$selected" || return
     selected=$((MENU_CHOICE - 1))
     case $MENU_CHOICE in
-      1) id=$(prompt 'Apple Developer ID') && email=$(prompt 'Email address') && register "$id" "$email" && return_to_menu ;;
-      2) select_adp_id && get_adp "$SELECTED_ADP_ID" && return_to_menu ;;
-      3) select_adp_id && process_adp "$SELECTED_ADP_ID" && return_to_menu ;;
+      1) select_adp_id && get_adp "$SELECTED_ADP_ID" && return_to_menu ;;
+      2) select_adp_id && process_adp "$SELECTED_ADP_ID" && return_to_menu ;;
+      3) id=$(prompt 'Apple Developer ID') && email=$(prompt 'Email address') && register "$id" "$email" && return_to_menu ;;
       4) source=$(prompt 'Source URL') && federate "$source" && return_to_menu ;;
       5) update; return_to_menu ;;
       6) display_adp_history; return_to_menu ;;
