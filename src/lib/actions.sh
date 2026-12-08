@@ -9,6 +9,7 @@ pretty_json() {
 
 get_adp() {
   local response url answer
+  require_valid_adp_id "$1"
   response=$(api_request GET "/adps/$1")
   record_adp_id "$1"
   pretty_json "$response"
@@ -23,6 +24,7 @@ get_adp() {
 }
 
 process_adp() {
+  require_valid_adp_id "$1"
   api_request POST /adps "{\"adpID\":\"$(json_escape "$1")\"}"
   record_adp_id "$1"
   printf '\nADP processing request submitted successfully.\n'

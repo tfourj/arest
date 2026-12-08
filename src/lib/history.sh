@@ -1,3 +1,14 @@
+readonly ADP_ID_FORMAT='[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}'
+readonly ADP_ID_EXAMPLE='xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'
+
+is_valid_adp_id() {
+  [[ $1 =~ ^${ADP_ID_FORMAT}$ ]]
+}
+
+require_valid_adp_id() {
+  is_valid_adp_id "$1" || error "Invalid ADP ID '$1'. Expected format: $ADP_ID_EXAMPLE"
+}
+
 history_limit() {
   local limit=""
   [[ -f $SETTINGS_FILE ]] && limit=$(sed -nE 's/^adp_history_limit=([0-9]+)$/\1/p' "$SETTINGS_FILE" | head -n 1)
