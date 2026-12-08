@@ -45,20 +45,27 @@ display_adp_history() {
 }
 
 select_adp_id() {
-  local choice saved_entry history
+  local choice saved_entry history label='Notarized ADP ID'
   history=$(valid_adp_history)
   if [[ -n $history ]]; then
     display_adp_history
-    read -r -p 'Select saved ID by number, or enter a new ADP ID [b to return]: ' choice || return 1
-    [[ $choice == b ]] && return 2
-    if [[ $choice =~ ^[1-9][0-9]*$ ]]; then
-      saved_entry=$(sed -n "${choice}p" <<< "$history")
-      SELECTED_ADP_ID=${saved_entry%%$'\t'*}
-      [[ -n $SELECTED_ADP_ID ]] || error "No saved ADP ID exists at position $choice."
-    else
-      SELECTED_ADP_ID=$choice
-    fi
-  else
-    SELECTED_ADP_ID=$(prompt 'Notarized ADP ID') || return
+    label='Select saved ID by number, or enter a new ADP ID'
   fi
+  while true; do
+    read -r -p "$label [b to return]: " choice || return 1
+    [[ $choice == b ]] && return 2
+    if [[ -n $history && $choice =~ ^[1-9][0-9]*$ ]]; then
+      saved_entry=$(sed -n "${choice}p" <<< "$history")
+      if [[ -n $saved_entry ]]; then
+        SELECTED_ADP_ID=${saved_entry%%$'\t'*}
+        return 0
+      fi
+      printf 'No saved ADP ID exists at position %s.\n' "$choice"
+    elif is_valid_adp_id "$choice"; then
+      SELECTED_ADP_ID=$choice
+      return 0
+    else
+      printf 'Invalid ADP ID. Expected format: %s\n' "$ADP_ID_EXAMPLE"
+    fi
+  done
 }
